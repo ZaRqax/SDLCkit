@@ -1,7 +1,7 @@
 {
   "authority": "local",
   "feature": "PILOT-1",
-  "head": "dc5bb388de168991a62e8f8baf9e45e3ffc5389c",
+  "head": "e378d45ce70071e6e1ba01fecea25e06ab1a791d",
   "matched": true,
   "registry": "sha256:2d8a2b3bf14805ecfbb0d7d6f0bb768e02356fb5ea87ad49ae97ace9b14d0623",
   "scenarios": [

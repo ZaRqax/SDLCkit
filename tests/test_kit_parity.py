@@ -8,6 +8,7 @@ and stale revisions regardless of which harness path invokes it.
 from copy import deepcopy
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -32,10 +33,13 @@ class ParityTests(unittest.TestCase):
         structural = subprocess.run(["bash", "scripts/check-kit.sh"], cwd=ROOT,
                                     capture_output=True, text=True)
         self.assertEqual(structural.returncode, 0, structural.stdout + structural.stderr)
-        scan = subprocess.run(
-            ["git", "grep", "-nIiE", r"quintegro|partfinder|thor[-_]|/home/[a-z]+/work",
-             "--", ".", ":!docs/readme-ru.md", ":!.github/workflows/ci.yml"],
-            cwd=ROOT, capture_output=True, text=True)
+        # Run the exact identifier-scan command CI runs, extracted from the workflow
+        # so this test never carries a self-matching copy of the pattern.
+        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        command = re.search(r"if (git grep .*?); then", workflow)
+        self.assertIsNotNone(command, "identifier scan command missing from ci.yml")
+        scan = subprocess.run(["bash", "-c", command.group(1)], cwd=ROOT,
+                              capture_output=True, text=True)
         self.assertEqual(scan.returncode, 1, "internal identifier found:\n" + scan.stdout)
 
     def test_claude_and_pi_reference_the_same_contract_and_gate(self):
