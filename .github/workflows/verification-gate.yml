@@ -1,0 +1,88 @@
+name: Protected verification controller
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Open pull request number targeting main
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: verification-gate-${{ github.event.number || inputs.pull_request }}
+  cancel-in-progress: true
+
+jobs:
+  sandbox:
+    name: Protected sandbox runner
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pull the protected sandbox image
+        run: docker pull "$(python3 -c 'from pathlib import Path; import json; print(json.loads(Path("config/verification/host.json").read_text())["image"])')"
+      - name: Run protected oracles against the exact merge tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/sdlc/host/runner.py "$RUNNER_TEMP/runner-evidence.json"
+      - name: Upload runner-owned evidence
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verification-runner-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/runner-evidence.json
+          if-no-files-found: error
+          retention-days: 30
+
+  publisher:
+    name: Protected check publisher
+    needs: sandbox
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: verification-publisher
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: "python -m pip install --require-hashes --only-binary=:all: -r tools/sdlc/host/requirements.txt"
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        id: app
+        with:
+          app-id: ${{ vars.VERIFICATION_APP_ID }}
+          private-key: ${{ secrets.VERIFICATION_APP_PRIVATE_KEY }}
+          permission-administration: read
+          permission-checks: write
+          permission-contents: read
+          permission-pull-requests: read
+      - name: Revalidate the current candidate and publish the App check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFICATION_APP_TOKEN: ${{ steps.app.outputs.token }}
+          VERIFICATION_APP_ID: ${{ vars.VERIFICATION_APP_ID }}
+          RUNNER_ARTIFACT_ID: ${{ needs.sandbox.outputs.artifact-id }}
+          RUNNER_ARTIFACT_DIGEST: ${{ needs.sandbox.outputs.artifact-digest }}
+        run: python tools/sdlc/host/publish.py
