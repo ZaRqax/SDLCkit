@@ -1,0 +1,1 @@
+Guard stock changes, successful reservations and Available with one mutex. Validate before lock acquisition, check successful replays before stock, and record the ID only after a successful deduction.

@@ -1,0 +1,9 @@
+A_test.go: OK
+B_test.go: OK
+./Taskfile.yml: OK
+./domain/product.go: OK
+./go.mod: OK
+./repository/product.go: OK
+./service/inventory.go: OK
+./service/product.go: OK
+./transport/grpc/product.go: OK

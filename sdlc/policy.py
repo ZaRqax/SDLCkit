@@ -128,16 +128,25 @@ def classify_command(command: str) -> str:
     return 'local_process'
 
 
-def generated_path(path: str, config: dict | None = None) -> bool:
+def generated_path(path: str, config: dict | None = None, cwd: str | Path | None = None) -> bool:
     config = config or {}
     patterns = config.get('project', {}).get('generated_paths', []) + config.get('policy', {}).get('generated_paths', [])
     target = config.get('project', {}).get('path')
+    normalized = path.replace('\\', '/')
     if target:
         try:
-            path = str(Path(path).resolve().relative_to(Path(target).resolve()))
-        except ValueError:
-            pass
-    normalized = path.replace('\\', '/').lstrip('./')
+            normalized = (Path(cwd or target) / normalized).resolve().relative_to(Path(target).resolve()).as_posix()
+        except (OSError, ValueError):
+            return False
+    elif normalized.startswith('./'):
+        normalized = normalized.removeprefix('./')
+    if not patterns:
+        # An unconfigured Go module keeps the conventional generated-path guard;
+        # other stacks stay neutral until they declare their own patterns.
+        root = Path(cwd or target or '.')
+        if (root / 'go.mod').is_file():
+            return bool(re.search(r'(?:^|/)(?:repository/postgres/sqlc|mocks|gen)/|(?:\.pb\.go|_gen\.go)$', normalized))
+        return False
     return any(fnmatch.fnmatchcase(normalized, pattern)
                or fnmatch.fnmatchcase('/' + normalized, pattern)
                or Path(normalized).match(pattern) for pattern in patterns)
@@ -147,14 +156,17 @@ def hook(mode: str) -> int:
     from .config import load_for_target
     try:
         data = json.load(sys.stdin)
-        tool_input = data.get('tool_input', {}) or {}
-        config = load_for_target(data.get('cwd') or Path.cwd())
+        if not isinstance(data, dict) or not isinstance(data.get('tool_input'), dict):
+            raise ValueError('invalid tool event')
+        tool_input = data['tool_input']
+        cwd = data.get('cwd') or Path.cwd()
+        config = load_for_target(cwd)
     except (ValueError, OSError) as exc:
         print(f'BLOCKED: cannot validate tool safety: {exc}', file=sys.stderr)
         return 2
     if mode == 'pre-edit':
         path = tool_input.get('file_path') or tool_input.get('path', '')
-        if secret_path(path) or generated_path(path, config):
+        if secret_path(path) or generated_path(path, config, cwd):
             print('BLOCKED: secret or configured generated path; edit generator inputs instead', file=sys.stderr)
             return 2
     elif mode == 'pre-bash':

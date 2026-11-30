@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "checks": {
+    "baseline.comparison": {
+      "oracle": "baseline-case-oracle",
+      "negative_control": "Change the frozen cases or omit the matched comparison.",
+      "discovery": [
+        "baseline-case-oracle"
+      ]
+    },
+    "gen.reproduce": {
+      "oracle": "generated-tree-oracle",
+      "negative_control": "Change a generated file without reproducing the generator output.",
+      "discovery": [
+        "generated-tree-oracle"
+      ]
+    },
+    "go.guardrails": {
+      "oracle": "typed-go-fixture-oracle",
+      "negative_control": "Drop a required domain field or make transport depend on a repository.",
+      "discovery": [
+        "typed-go-fixture-oracle"
+      ]
+    },
+    "ci.authority": {
+      "oracle": "protected-check-origin-oracle",
+      "negative_control": "Submit successful output under an untrusted check identity.",
+      "discovery": [
+        "protected-check-origin-oracle"
+      ]
+    },
+    "contract.validate": {
+      "oracle": "contract-fixture-oracle",
+      "negative_control": "Duplicate a YAML key or weaken a required check.",
+      "discovery": [
+        "contract-fixture-oracle"
+      ]
+    },
+    "trace.coverage": {
+      "oracle": "trace-and-discovery-oracle",
+      "negative_control": "Remove a task edge or rename a required test.",
+      "discovery": [
+        "trace-and-discovery-oracle"
+      ]
+    },
+    "flow.transitions": {
+      "oracle": "phase-transition-oracle",
+      "negative_control": "Attempt self-approval or change the approved spec.",
+      "discovery": [
+        "phase-transition-oracle"
+      ]
+    },
+    "evidence.gate": {
+      "oracle": "evidence-provenance-oracle",
+      "negative_control": "Swap the base SHA or omit a required outcome.",
+      "discovery": [
+        "evidence-provenance-oracle"
+      ]
+    },
+    "kit.parity": {
+      "oracle": "harness-parity-oracle",
+      "negative_control": "Attempt to advance one adapter with stale approvals.",
+      "discovery": [
+        "harness-parity-oracle"
+      ]
+    },
+    "pilot.lifecycle": {
+      "oracle": "pilot-rehearsal-oracle",
+      "negative_control": "Submit a deliberately broken feature behavior.",
+      "discovery": [
+        "pilot-rehearsal-oracle"
+      ]
+    },
+    "go.race": {
+      "oracle": "go-race-oracle",
+      "negative_control": "Introduce a race exercised by the protected test suite.",
+      "discovery": [
+        "go-race-oracle"
+      ]
+    },
+    "go.lint": {
+      "oracle": "go-lint-oracle",
+      "negative_control": "Introduce a defect detected by the pinned lint command.",
+      "discovery": [
+        "go-lint-oracle"
+      ]
+    },
+    "scope.review": {
+      "oracle": "protected-scope-oracle",
+      "negative_control": "Attempt to change a path outside the approved pilot scope.",
+      "discovery": [
+        "protected-scope-oracle"
+      ]
+    }
+  },
+  "profiles": {
+    "go-kit": {
+      "baseline": [
+        "baseline.comparison",
+        "gen.reproduce",
+        "go.guardrails",
+        "ci.authority",
+        "contract.validate",
+        "trace.coverage",
+        "flow.transitions",
+        "evidence.gate",
+        "kit.parity",
+        "pilot.lifecycle"
+      ],
+      "risk_checks": {
+        "low": [],
+        "medium": [],
+        "high": []
+      },
+      "require_model": false
+    },
+    "go-pilot": {
+      "baseline": [
+        "gen.reproduce",
+        "go.guardrails",
+        "go.race",
+        "go.lint",
+        "pilot.lifecycle",
+        "scope.review"
+      ],
+      "risk_checks": {
+        "low": [],
+        "medium": [],
+        "high": []
+      },
+      "require_model": false
+    }
+  }
+}

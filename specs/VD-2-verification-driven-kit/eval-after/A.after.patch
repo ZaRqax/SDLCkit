@@ -1,0 +1,137 @@
+diff --git a/repository/product.go b/repository/product.go
+index 7878ef9..f208ef8 100644
+--- a/repository/product.go
++++ b/repository/product.go
+@@ -3,6 +3,9 @@ package repository
+ import (
+ 	"context"
+ 	"errors"
++	"fmt"
++
++	"example.com/acme/catalog/domain"
+ )
+ 
+ var ErrProductNotFound = errors.New("product not found")
+@@ -18,6 +21,10 @@ type ProductStore interface {
+ 	FindProduct(ctx context.Context, id string) (ProductRow, error)
+ }
+ 
++type ProductRepository interface {
++	GetProduct(ctx context.Context, id string) (domain.Product, error)
++}
++
+ type MemoryProductStore struct {
+ 	rows map[string]ProductRow
+ }
+@@ -36,3 +43,11 @@ func (s *MemoryProductStore) FindProduct(ctx context.Context, id string) (Produc
+ 	}
+ 	return row, nil
+ }
++
++func (s *MemoryProductStore) GetProduct(ctx context.Context, id string) (domain.Product, error) {
++	row, err := s.FindProduct(ctx, id)
++	if err != nil {
++		return domain.Product{}, fmt.Errorf("get product %q: %w", id, err)
++	}
++	return domain.Product{ID: row.ID, SKU: row.SKU, Name: row.Name, Price: row.Price}, nil
++}
+diff --git a/service/product.go b/service/product.go
+index 4cb2eec..b5b6794 100644
+--- a/service/product.go
++++ b/service/product.go
+@@ -1,11 +1,20 @@
+ package service
+ 
+-import "example.com/acme/catalog/repository"
++import (
++	"context"
++
++	"example.com/acme/catalog/domain"
++	"example.com/acme/catalog/repository"
++)
+ 
+ type ProductService struct {
+-	store repository.ProductStore
++	store repository.ProductRepository
+ }
+ 
+-func NewProductService(store repository.ProductStore) *ProductService {
++func NewProductService(store repository.ProductRepository) *ProductService {
+ 	return &ProductService{store: store}
+ }
++
++func (s *ProductService) GetProduct(ctx context.Context, id string) (domain.Product, error) {
++	return s.store.GetProduct(ctx, id)
++}
+diff --git a/transport/grpc/product.go b/transport/grpc/product.go
+index 4c6d7f5..ea3f372 100644
+--- a/transport/grpc/product.go
++++ b/transport/grpc/product.go
+@@ -1,6 +1,11 @@
+ package grpc
+ 
+-import "example.com/acme/catalog/service"
++import (
++	"context"
++
++	"example.com/acme/catalog/domain"
++	"example.com/acme/catalog/service"
++)
+ 
+ type ProductHandler struct {
+ 	service *service.ProductService
+@@ -9,3 +14,7 @@ type ProductHandler struct {
+ func NewProductHandler(service *service.ProductService) *ProductHandler {
+ 	return &ProductHandler{service: service}
+ }
++
++func (h *ProductHandler) GetProduct(ctx context.Context, id string) (domain.Product, error) {
++	return h.service.GetProduct(ctx, id)
++}
+diff --git a/transport/grpc/product_test.go b/transport/grpc/product_test.go
+new file mode 100644
+index 0000000..a45f96c
+--- /dev/null
++++ b/transport/grpc/product_test.go
+@@ -0,0 +1,41 @@
++package grpc
++
++import (
++	"context"
++	"errors"
++	"testing"
++
++	"example.com/acme/catalog/domain"
++	"example.com/acme/catalog/repository"
++	"example.com/acme/catalog/service"
++)
++
++func TestGetProduct(t *testing.T) {
++	store := repository.NewMemoryProductStore(map[string]repository.ProductRow{
++		"lookup-key": {ID: "row-id", SKU: "sku-1", Name: "Bolt", Price: 42},
++	})
++	h := NewProductHandler(service.NewProductService(store))
++
++	got, err := h.GetProduct(context.Background(), "lookup-key")
++	if err != nil {
++		t.Fatalf("GetProduct: %v", err)
++	}
++	want := domain.Product{ID: "row-id", SKU: "sku-1", Name: "Bolt", Price: 42}
++	if got != want {
++		t.Fatalf("got %+v, want %+v", got, want)
++	}
++
++	zero, err := h.GetProduct(context.Background(), "missing")
++	if !errors.Is(err, repository.ErrProductNotFound) {
++		t.Fatalf("missing: want ErrProductNotFound, got %v", err)
++	}
++	if zero != (domain.Product{}) {
++		t.Fatalf("missing: want zero Product, got %+v", zero)
++	}
++
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	if _, err := h.GetProduct(ctx, "lookup-key"); !errors.Is(err, context.Canceled) {
++		t.Fatalf("canceled: want context.Canceled, got %v", err)
++	}
++}

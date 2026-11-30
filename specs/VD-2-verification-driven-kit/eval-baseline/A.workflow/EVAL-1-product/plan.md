@@ -1,0 +1,1 @@
+Use the repository contract to return domain Product values. The memory implementation wraps FindProduct and maps rows. The service delegates using the incoming context and ID. The handler delegates through the service.

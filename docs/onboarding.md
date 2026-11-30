@@ -31,6 +31,8 @@ Use the manifest-backed uninstall command described by `setup.sh --help` and [IN
 
 The workspace configuration is `.sdlc/workspace.json` (YAML is also accepted), with optional local overrides and `.sdlc/project.json` or YAML profiles. Maps merge by key, named roles by ID, deny lists union, and project command lists override defaults. `python3 scripts/sdlc.py config explain PATH` shows effective values and provenance. Explicit repository instructions remain authoritative guidance; credentials belong in native auth or environment variables.
 
+Contract-driven features add a versioned verification packet: read the Verification contract section of `AGENTS.md`, start from `templates/verification-template.yaml`, and check it locally with `python3 tools/sdlc/verify.py validate --feature-dir specs/<work-id>-<slug>` before implementation.
+
 ## First local tasks
 
 ```text
