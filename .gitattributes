@@ -17,3 +17,4 @@ templates/**     linguist-documentation
 
 # Frozen patch fixtures store empty diff context lines with their original space.
 /specs/VD-2-verification-driven-kit/eval-baseline/*.patch -whitespace
+/specs/VD-2-verification-driven-kit/eval-after/*.patch -whitespace
