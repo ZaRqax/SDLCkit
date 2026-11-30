@@ -140,6 +140,13 @@ def generated_path(path: str, config: dict | None = None, cwd: str | Path | None
             return False
     elif normalized.startswith('./'):
         normalized = normalized.removeprefix('./')
+    if not patterns:
+        # An unconfigured Go module keeps the conventional generated-path guard;
+        # other stacks stay neutral until they declare their own patterns.
+        root = Path(cwd or target or '.')
+        if (root / 'go.mod').is_file():
+            return bool(re.search(r'(?:^|/)(?:repository/postgres/sqlc|mocks|gen)/|(?:\.pb\.go|_gen\.go)$', normalized))
+        return False
     return any(fnmatch.fnmatchcase(normalized, pattern)
                or fnmatch.fnmatchcase('/' + normalized, pattern)
                or Path(normalized).match(pattern) for pattern in patterns)
