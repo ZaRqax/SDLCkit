@@ -1,0 +1,151 @@
+diff --git a/repository/product.go b/repository/product.go
+index 7878ef9..0b79304 100644
+--- a/repository/product.go
++++ b/repository/product.go
+@@ -3,6 +3,9 @@ package repository
+ import (
+ 	"context"
+ 	"errors"
++	"fmt"
++
++	"example.com/acme/catalog/domain"
+ )
+ 
+ var ErrProductNotFound = errors.New("product not found")
+@@ -14,6 +17,10 @@ type ProductRow struct {
+ 	Price int64
+ }
+ 
++type ProductRepository interface {
++	GetProduct(ctx context.Context, id string) (domain.Product, error)
++}
++
+ type ProductStore interface {
+ 	FindProduct(ctx context.Context, id string) (ProductRow, error)
+ }
+@@ -36,3 +43,16 @@ func (s *MemoryProductStore) FindProduct(ctx context.Context, id string) (Produc
+ 	}
+ 	return row, nil
+ }
++
++func (s *MemoryProductStore) GetProduct(ctx context.Context, id string) (domain.Product, error) {
++	row, err := s.FindProduct(ctx, id)
++	if err != nil {
++		return domain.Product{}, fmt.Errorf("find product %q: %w", id, err)
++	}
++	return domain.Product{
++		ID:    row.ID,
++		SKU:   row.SKU,
++		Name:  row.Name,
++		Price: row.Price,
++	}, nil
++}
+diff --git a/service/product.go b/service/product.go
+index 4cb2eec..49ac199 100644
+--- a/service/product.go
++++ b/service/product.go
+@@ -1,11 +1,25 @@
+ package service
+ 
+-import "example.com/acme/catalog/repository"
++import (
++	"context"
++	"fmt"
++
++	"example.com/acme/catalog/domain"
++	"example.com/acme/catalog/repository"
++)
+ 
+ type ProductService struct {
+-	store repository.ProductStore
++	store repository.ProductRepository
+ }
+ 
+-func NewProductService(store repository.ProductStore) *ProductService {
++func NewProductService(store repository.ProductRepository) *ProductService {
+ 	return &ProductService{store: store}
+ }
++
++func (s *ProductService) GetProduct(ctx context.Context, id string) (domain.Product, error) {
++	product, err := s.store.GetProduct(ctx, id)
++	if err != nil {
++		return domain.Product{}, fmt.Errorf("get product %q: %w", id, err)
++	}
++	return product, nil
++}
+diff --git a/transport/grpc/product.go b/transport/grpc/product.go
+index 4c6d7f5..ea3f372 100644
+--- a/transport/grpc/product.go
++++ b/transport/grpc/product.go
+@@ -1,6 +1,11 @@
+ package grpc
+ 
+-import "example.com/acme/catalog/service"
++import (
++	"context"
++
++	"example.com/acme/catalog/domain"
++	"example.com/acme/catalog/service"
++)
+ 
+ type ProductHandler struct {
+ 	service *service.ProductService
+@@ -9,3 +14,7 @@ type ProductHandler struct {
+ func NewProductHandler(service *service.ProductService) *ProductHandler {
+ 	return &ProductHandler{service: service}
+ }
++
++func (h *ProductHandler) GetProduct(ctx context.Context, id string) (domain.Product, error) {
++	return h.service.GetProduct(ctx, id)
++}
+diff --git a/transport/grpc/product_test.go b/transport/grpc/product_test.go
+new file mode 100644
+index 0000000..0b02f7f
+--- /dev/null
++++ b/transport/grpc/product_test.go
+@@ -0,0 +1,45 @@
++package grpc
++
++import (
++	"context"
++	"errors"
++	"testing"
++
++	"example.com/acme/catalog/domain"
++	"example.com/acme/catalog/repository"
++	"example.com/acme/catalog/service"
++)
++
++func TestHandlerProductLookup(t *testing.T) {
++	store := repository.NewMemoryProductStore(map[string]repository.ProductRow{
++		"lookup-key": {ID: "row-id", SKU: "sku", Name: "Bolt", Price: 149},
++	})
++	handler := NewProductHandler(service.NewProductService(store))
++	canceled, cancel := context.WithCancel(context.Background())
++	cancel()
++
++	tests := []struct {
++		name    string
++		ctx     context.Context
++		id      string
++		want    domain.Product
++		wantErr error
++	}{
++		{
++			name: "complete row",
++			ctx:  context.Background(),
++			id:   "lookup-key",
++			want: domain.Product{ID: "row-id", SKU: "sku", Name: "Bolt", Price: 149},
++		},
++		{name: "missing", ctx: context.Background(), id: "unknown", wantErr: repository.ErrProductNotFound},
++		{name: "canceled", ctx: canceled, id: "lookup-key", wantErr: context.Canceled},
++	}
++	for _, test := range tests {
++		t.Run(test.name, func(t *testing.T) {
++			got, err := handler.GetProduct(test.ctx, test.id)
++			if got != test.want || !errors.Is(err, test.wantErr) {
++				t.Fatalf("GetProduct() = (%+v, %v), want (%+v, %v)", got, err, test.want, test.wantErr)
++			}
++		})
++	}
++}
