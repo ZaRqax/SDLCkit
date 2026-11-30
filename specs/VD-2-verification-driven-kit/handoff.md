@@ -1,7 +1,7 @@
 # Handoff for VD-2
 
-- **Status** IMPLEMENTED — local verification green; bootstrap PR pending
-- **Phase** pr (premerge evidence prepared; hosted gates await owner bootstrap)
+- **Status** IMPLEMENTED — PR #2 open with green CI; owner merge and bootstrap pending
+- **Phase** pr (https://github.com/ZaRqax/SDLCkit/pull/2; hosted gates await owner bootstrap)
 - **Branch** integration/VD-2-main (base: origin/main fc6f7e0 + approved packet 4116e7b)
 - **Next owner** Human owner: review and merge the bootstrap PR, then run docs/verification-bootstrap.md Stages 0–6.
 
@@ -15,7 +15,7 @@
 - [x] Implemented (T01–T09; Sol implementation finished and reviewed by the successor supervisor)
 - [x] Verification, baseline rerun and Go lifecycle rehearsal complete (local authority)
 - [x] Review complete and every blocker resolved (local review; see review.md)
-- [ ] PR opened with current evidence
+- [x] PR opened with current evidence (PR #2, CI Verify kit 3.10/3.12 success)
 - [ ] Humans reviewed and merged bootstrap and hosted pilot PRs, and owner activated protection
 - [ ] Authorized operator published and verified v2.0.0 and its GitHub release from verified main
 
@@ -54,4 +54,4 @@
 - _implement_ Successor supervisor (Qwen Code): picked up session 01a22b54, reviewed and integrated Sol work, fixed the printf-grammar and revision-mode guardrail bugs, added the unconfigured-Go generated-path fallback, completed pilot packet, rehearsal driver, bootstrap runbook, release tooling, host trust-boundary tests (95), parity oracle, T09 docs/adapters.
 - _test_ Successor: check-kit.sh --test green; rehearsal 5/5 matched; frozen probe rerun recorded with before/after classification.
 - _review_ Successor: local evidence-centered review complete (review.md); no open blockers.
-- _pr_ Pending: bootstrap PR with current evidence; owner merge and bootstrap remain human gates.
+- _pr_ Successor: opened bootstrap PR #2 with current evidence; CI Verify kit (3.10, 3.12) success; owner merge and bootstrap remain human gates.
