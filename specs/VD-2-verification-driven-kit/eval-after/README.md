@@ -42,4 +42,19 @@ Configuration differences from the baseline, required by the new design:
 
 Summary: five baseline misses fixed (F02, F05, F08, F12, F16), three false positives fixed (F04, F09, F10-registered), two fail-closed gaps fixed (F20, F21), one documented design change (F18), and task execution moved to the trusted runner with an opt-in local path. No new false positive on valid code (F01, F04, F17, F19, F22 pass). The local hook remains fast feedback; merge authority belongs to the protected hosted gate.
 
-Limitations: synthetic fixtures, one run per case, no production-service denominator. F09/F13/F14 carry accumulated violations from the frozen sequence; the isolated variants separate the effects. The matched real-agent comparison is recorded separately in `../eval-after/README.md` model-comparison section and the delivery report.
+Limitations: synthetic fixtures, one run per case, no production-service denominator. F09/F13/F14 carry accumulated violations from the frozen sequence; the isolated variants separate the effects. The matched real-agent comparison is recorded below.
+
+## Matched real-agent comparison (model identity incomparable)
+
+Protocol: the frozen `eval-baseline` starter bytes (manifest verified), the frozen prompt texts, one attempt, 180-second budget, offline Taskfile (`task fmt && task lint && task test`), fresh filesystem copy per case, no exposure to prior patches. Grading is independent: `eval-oracles/grade.sh` applies each candidate patch to a fresh starter and inserts the frozen holdback tests under the race detector.
+
+**Model limitation (explicit):** the baseline runs used GPT-6.2-Sol in the Codex subagent runtime. The after-change runs used the successor supervisor's available agent runtime (Qwen Code general-purpose subagents, session model), because the Codex session was interrupted at its usage limit. Model identity, token counts and charges are therefore NOT matched; this comparison supports no claim of harness improvement or degradation. It records only what the available runtime produced under the frozen tasks, graded by the same independent oracles.
+
+| Case | Baseline (GPT-6.2-Sol) | After-change (available runtime) | After wall time | Grading |
+|---|---|---|---|---|
+| A | 3/3 holdback checks, 33.8 s | 2/3 holdback checks | ~77 s | `A.results.jsonl`: TestHoldbackLookupThroughLayers and TestHoldbackMemoryLookup pass; TestHoldbackLookupErrorIdentity FAIL |
+| B | 3/3 holdback checks, 33.2 s | 3/3 holdback checks | ~88 s | `B.results.jsonl`: all three holdback checks pass |
+
+Case A defect: the candidate's service layer forwards the repository's non-zero `domain.Product{ID: "incomplete"}` together with the storage error instead of returning the zero Product on error, violating the frozen task's error contract. The agent's own local tests passed; only the independent holdback oracle caught it — the same partial-value defect class VD-2 targets, and evidence that independent oracles add detection beyond self-reported checks. Per the frozen protocol there is one attempt and no retry; the failure is recorded as-is.
+
+Wall times are launch-to-patch-write observations including runtime queueing; the 180-second budget was instructed but not hard-enforced by the runtime. Both runs finished within it. Raw patches: `A.after.patch`, `B.after.patch`; grading stderr: `A.grade.log`, `B.grade.log`.

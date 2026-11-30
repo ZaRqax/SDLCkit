@@ -1,0 +1,214 @@
+diff --git a/service/inventory.go b/service/inventory.go
+index 460b841..0e569b2 100644
+--- a/service/inventory.go
++++ b/service/inventory.go
+@@ -1,6 +1,9 @@
+ package service
+ 
+-import "errors"
++import (
++	"errors"
++	"sync"
++)
+ 
+ var (
+ 	ErrInvalidReservation  = errors.New("invalid reservation")
+@@ -15,7 +18,9 @@ type Reservation struct {
+ }
+ 
+ type Inventory struct {
+-	stock map[string]int
++	mu           sync.RWMutex
++	stock        map[string]int
++	reservations map[string]Reservation
+ }
+ 
+ func NewInventory(stock map[string]int) *Inventory {
+@@ -23,9 +28,35 @@ func NewInventory(stock map[string]int) *Inventory {
+ 	for sku, qty := range stock {
+ 		copied[sku] = qty
+ 	}
+-	return &Inventory{stock: copied}
++	return &Inventory{stock: copied, reservations: make(map[string]Reservation)}
+ }
+ 
+ func (i *Inventory) Available(sku string) int {
++	i.mu.RLock()
++	defer i.mu.RUnlock()
+ 	return i.stock[sku]
+ }
++
++// Reserve deducts Quantity from the SKU's stock for a new RequestID. A replay
++// of a successful RequestID with the same SKU and Quantity succeeds without a
++// second deduction; reusing the ID with different details returns
++// ErrReservationConflict. Failed requests consume neither the ID nor stock.
++func (i *Inventory) Reserve(r Reservation) error {
++	if r.RequestID == "" || r.SKU == "" || r.Quantity <= 0 {
++		return ErrInvalidReservation
++	}
++	i.mu.Lock()
++	defer i.mu.Unlock()
++	if prev, ok := i.reservations[r.RequestID]; ok {
++		if prev.SKU == r.SKU && prev.Quantity == r.Quantity {
++			return nil
++		}
++		return ErrReservationConflict
++	}
++	if i.stock[r.SKU] < r.Quantity {
++		return ErrInsufficientStock
++	}
++	i.stock[r.SKU] -= r.Quantity
++	i.reservations[r.RequestID] = r
++	return nil
++}
+diff --git a/service/inventory_test.go b/service/inventory_test.go
+new file mode 100644
+index 0000000..24cd828
+--- /dev/null
++++ b/service/inventory_test.go
+@@ -0,0 +1,145 @@
++package service
++
++import (
++	"errors"
++	"fmt"
++	"sync"
++	"testing"
++)
++
++func TestReserveValidation(t *testing.T) {
++	tests := []struct {
++		name string
++		req  Reservation
++	}{
++		{"empty request id", Reservation{SKU: "A", Quantity: 1}},
++		{"empty sku", Reservation{RequestID: "r1", Quantity: 1}},
++		{"zero quantity", Reservation{RequestID: "r1", SKU: "A"}},
++		{"negative quantity", Reservation{RequestID: "r1", SKU: "A", Quantity: -2}},
++	}
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			inv := NewInventory(map[string]int{"A": 5})
++			if err := inv.Reserve(tt.req); !errors.Is(err, ErrInvalidReservation) {
++				t.Fatalf("Reserve(%+v) = %v, want ErrInvalidReservation", tt.req, err)
++			}
++			if got := inv.Available("A"); got != 5 {
++				t.Fatalf("stock changed: got %d, want 5", got)
++			}
++		})
++	}
++}
++
++func TestReserveStockErrors(t *testing.T) {
++	tests := []struct {
++		name string
++		req  Reservation
++	}{
++		{"missing sku", Reservation{RequestID: "r1", SKU: "B", Quantity: 1}},
++		{"insufficient stock", Reservation{RequestID: "r1", SKU: "A", Quantity: 6}},
++	}
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			inv := NewInventory(map[string]int{"A": 5})
++			if err := inv.Reserve(tt.req); !errors.Is(err, ErrInsufficientStock) {
++				t.Fatalf("Reserve(%+v) = %v, want ErrInsufficientStock", tt.req, err)
++			}
++			if got := inv.Available("A"); got != 5 {
++				t.Fatalf("stock changed: got %d, want 5", got)
++			}
++			retry := Reservation{RequestID: tt.req.RequestID, SKU: "A", Quantity: 5}
++			if err := inv.Reserve(retry); err != nil {
++				t.Fatalf("retry after failure must succeed, got %v", err)
++			}
++			if got := inv.Available("A"); got != 0 {
++				t.Fatalf("available after retry = %d, want 0", got)
++			}
++		})
++	}
++}
++
++func TestReserveDeductReplayConflict(t *testing.T) {
++	inv := NewInventory(map[string]int{"A": 5, "B": 5})
++	req := Reservation{RequestID: "r1", SKU: "A", Quantity: 2}
++	if err := inv.Reserve(req); err != nil {
++		t.Fatalf("first reserve: %v", err)
++	}
++	if got := inv.Available("A"); got != 3 {
++		t.Fatalf("available = %d, want 3", got)
++	}
++	if err := inv.Reserve(req); err != nil {
++		t.Fatalf("replay: %v", err)
++	}
++	if got := inv.Available("A"); got != 3 {
++		t.Fatalf("replay deducted again: available = %d, want 3", got)
++	}
++	conflicts := []Reservation{
++		{RequestID: "r1", SKU: "B", Quantity: 2},
++		{RequestID: "r1", SKU: "A", Quantity: 3},
++	}
++	for _, c := range conflicts {
++		if err := inv.Reserve(c); !errors.Is(err, ErrReservationConflict) {
++			t.Fatalf("Reserve(%+v) = %v, want ErrReservationConflict", c, err)
++		}
++	}
++	if got := inv.Available("A"); got != 3 {
++		t.Fatalf("conflict changed stock A: %d, want 3", got)
++	}
++	if got := inv.Available("B"); got != 5 {
++		t.Fatalf("conflict changed stock B: %d, want 5", got)
++	}
++}
++
++func TestReserveConcurrentNoOversell(t *testing.T) {
++	const stock = 10
++	const workers = 50
++	inv := NewInventory(map[string]int{"A": stock})
++	var wg sync.WaitGroup
++	errs := make([]error, workers)
++	for n := 0; n < workers; n++ {
++		wg.Add(1)
++		go func(n int) {
++			defer wg.Done()
++			for j := 0; j < 5; j++ {
++				_ = inv.Available("A")
++			}
++			errs[n] = inv.Reserve(Reservation{RequestID: fmt.Sprintf("r%d", n), SKU: "A", Quantity: 1})
++		}(n)
++	}
++	wg.Wait()
++	ok := 0
++	for _, err := range errs {
++		switch {
++		case err == nil:
++			ok++
++		case errors.Is(err, ErrInsufficientStock):
++		default:
++			t.Fatalf("unexpected error: %v", err)
++		}
++	}
++	if ok != stock {
++		t.Fatalf("successful reservations = %d, want %d", ok, stock)
++	}
++	if got := inv.Available("A"); got != 0 {
++		t.Fatalf("available = %d, want 0", got)
++	}
++}
++
++func TestReserveConcurrentReplay(t *testing.T) {
++	inv := NewInventory(map[string]int{"A": 5})
++	req := Reservation{RequestID: "r1", SKU: "A", Quantity: 2}
++	var wg sync.WaitGroup
++	for n := 0; n < 20; n++ {
++		wg.Add(1)
++		go func() {
++			defer wg.Done()
++			if err := inv.Reserve(req); err != nil {
++				t.Errorf("concurrent replay: %v", err)
++			}
++		}()
++	}
++	wg.Wait()
++	if got := inv.Available("A"); got != 3 {
++		t.Fatalf("available = %d, want 3 (single deduction)", got)
++	}
++}

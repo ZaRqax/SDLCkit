@@ -27,7 +27,7 @@
 | Implementation packet revision | Approved by human 2026-11-30 |
 | Trusted required check and protection | Implemented; owner bootstrap pending (docs/verification-bootstrap.md) |
 | Implementation checks and pilot | Local: check-kit.sh --test green; rehearsal 5/5 matched; probe rerun recorded; hosted pilot pending owner activation |
-| Baseline | Before: 23 probes + 2 Sol tasks (GPT-6.2-Sol). After: 23 probes rerun (eval-after/), matched tasks rerun on the available agent runtime — incomparable for model identity, labeled in eval-after/README.md |
+| Baseline | Before: 23 probes + 2 Sol tasks (GPT-6.2-Sol, 3/3 each). After: 23 probes rerun (eval-after/); matched tasks on the available runtime: A 2/3 (error-path zeroing defect caught by the holdback oracle), B 3/3 — incomparable for model identity, labeled in eval-after/README.md |
 | Review, merge and release | Local review complete; merge and release are human/owner gates |
 
 ## Decisions
