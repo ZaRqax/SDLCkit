@@ -1,0 +1,143 @@
+diff --git a/service/inventory.go b/service/inventory.go
+index 460b841..0668b88 100644
+--- a/service/inventory.go
++++ b/service/inventory.go
+@@ -1,6 +1,9 @@
+ package service
+ 
+-import "errors"
++import (
++	"errors"
++	"sync"
++)
+ 
+ var (
+ 	ErrInvalidReservation  = errors.New("invalid reservation")
+@@ -15,7 +18,9 @@ type Reservation struct {
+ }
+ 
+ type Inventory struct {
+-	stock map[string]int
++	mu           sync.Mutex
++	stock        map[string]int
++	reservations map[string]Reservation
+ }
+ 
+ func NewInventory(stock map[string]int) *Inventory {
+@@ -23,9 +28,34 @@ func NewInventory(stock map[string]int) *Inventory {
+ 	for sku, qty := range stock {
+ 		copied[sku] = qty
+ 	}
+-	return &Inventory{stock: copied}
++	return &Inventory{stock: copied, reservations: make(map[string]Reservation)}
+ }
+ 
+ func (i *Inventory) Available(sku string) int {
++	i.mu.Lock()
++	defer i.mu.Unlock()
+ 	return i.stock[sku]
+ }
++
++func (i *Inventory) Reserve(request Reservation) error {
++	if request.RequestID == "" || request.SKU == "" || request.Quantity <= 0 {
++		return ErrInvalidReservation
++	}
++
++	i.mu.Lock()
++	defer i.mu.Unlock()
++
++	if previous, ok := i.reservations[request.RequestID]; ok {
++		if previous != request {
++			return ErrReservationConflict
++		}
++		return nil
++	}
++
++	if i.stock[request.SKU] < request.Quantity {
++		return ErrInsufficientStock
++	}
++	i.stock[request.SKU] -= request.Quantity
++	i.reservations[request.RequestID] = request
++	return nil
++}
+diff --git a/service/inventory_test.go b/service/inventory_test.go
+new file mode 100644
+index 0000000..ce34f23
+--- /dev/null
++++ b/service/inventory_test.go
+@@ -0,0 +1,75 @@
++package service
++
++import (
++	"errors"
++	"strconv"
++	"sync"
++	"testing"
++)
++
++func TestInventoryReservationLifecycle(t *testing.T) {
++	inventory := NewInventory(map[string]int{"bolt": 3, "nut": 2})
++	tests := []struct {
++		name    string
++		request Reservation
++		wantErr error
++	}{
++		{"invalid", Reservation{RequestID: "r1", SKU: "bolt"}, ErrInvalidReservation},
++		{"insufficient", Reservation{RequestID: "r1", SKU: "bolt", Quantity: 4}, ErrInsufficientStock},
++		{"missing SKU", Reservation{RequestID: "r1", SKU: "washer", Quantity: 1}, ErrInsufficientStock},
++		{"retry succeeds", Reservation{RequestID: "r1", SKU: "bolt", Quantity: 2}, nil},
++		{"replay succeeds", Reservation{RequestID: "r1", SKU: "bolt", Quantity: 2}, nil},
++		{"SKU conflict", Reservation{RequestID: "r1", SKU: "nut", Quantity: 2}, ErrReservationConflict},
++		{"quantity conflict", Reservation{RequestID: "r1", SKU: "bolt", Quantity: 1}, ErrReservationConflict},
++	}
++
++	for _, test := range tests {
++		t.Run(test.name, func(t *testing.T) {
++			if err := inventory.Reserve(test.request); !errors.Is(err, test.wantErr) {
++				t.Fatalf("Reserve() = %v, want %v", err, test.wantErr)
++			}
++		})
++	}
++	if bolt, nut := inventory.Available("bolt"), inventory.Available("nut"); bolt != 1 || nut != 2 {
++		t.Fatalf("remaining bolt, nut stock = %d, %d, want 1, 2", bolt, nut)
++	}
++}
++
++func TestInventoryReservationConcurrency(t *testing.T) {
++	for _, replay := range []bool{false, true} {
++		inventory := NewInventory(map[string]int{"bolt": 5})
++		var workers sync.WaitGroup
++		results := make(chan error, 16)
++		for worker := range cap(results) {
++			workers.Add(1)
++			go func() {
++				defer workers.Done()
++				id := "shared"
++				if !replay {
++					id = strconv.Itoa(worker)
++				}
++				inventory.Available("bolt")
++				results <- inventory.Reserve(Reservation{RequestID: id, SKU: "bolt", Quantity: 1})
++			}()
++		}
++		workers.Wait()
++		close(results)
++
++		var successes int
++		for err := range results {
++			if err == nil {
++				successes++
++			} else if !errors.Is(err, ErrInsufficientStock) {
++				t.Fatalf("Reserve() = %v, want nil or insufficient stock", err)
++			}
++		}
++		wantSuccess, wantRemaining := 5, 0
++		if replay {
++			wantSuccess, wantRemaining = cap(results), 4
++		}
++		if remaining := inventory.Available("bolt"); successes != wantSuccess || remaining != wantRemaining {
++			t.Fatalf("replay=%t: got %d successes and %d remaining, want %d and %d",
++				replay, successes, remaining, wantSuccess, wantRemaining)
++		}
++	}
++}

@@ -1,0 +1,3 @@
+- [x] Add synchronized reserve and stock reader.
+- [x] Test retries, conflicts, oversell protection and race safety.
+- [x] Run offline fmt, lint and race tests and cross-check the request.
