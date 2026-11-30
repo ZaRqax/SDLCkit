@@ -1,0 +1,41 @@
+F01-complete compiler | 0 | none | ?   	example.test/baseline/repository	[no test files]
+F01-complete hook | 0 | none | Commit safeguards passed.
+F02-partial compiler | 0 | none | ?   	example.test/baseline/repository	[no test files]
+F02-partial hook | 1 | DOM001, | product.go:6:9: DOM001 fill every required domain field or declare an optional.T field; missing SKU
+F03-marked-partial compiler | 0 | none | ?   	example.test/baseline/repository	[no test files]
+F03-marked-partial hook | 1 | DOM001, | product.go:6:9: DOM001 fill every required domain field or declare an optional.T field; missing SKU
+F04-complete-TODO compiler | 0 | none | ?   	example.test/baseline/repository	[no test files]
+F04-complete-TODO hook | 0 | none | Commit safeguards passed.
+F05-transport-repository compiler | 0 | none | ?   	example.test/baseline/transport/grpc	[no test files]
+F05-transport-repository hook | 1 | ARCH001, | transport/grpc/handler.go:3:8: ARCH001 transport must depend on a service; remove the direct repository import
+F06-dotenv | 1 | none | pre-commit: secret file staged: .env
+F07-cyrillic | 1 | SCOPE002, | product.go: SCOPE002 use English in code, comments, logs and errors
+F08-cyrillic-index-only | 1 | SCOPE002, | product.go: SCOPE002 use English in code, comments, logs and errors
+F09-cyrillic-worktree-only | 1 | ARCH001, | transport/grpc/handler.go:3:8: ARCH001 transport must depend on a service; remove the direct repository import
+F09i-cyrillic-worktree-only-isolated | 0 | none | Commit safeguards passed.
+F10-generator | 0 | none | 
+1450f43bd2b14d6f5f754788c25d1059b28a16617992bf602fff27914a4c3b93  sample/gen/label_gen.go
+F10-regenerate | 0 | none | 
+1450f43bd2b14d6f5f754788c25d1059b28a16617992bf602fff27914a4c3b93  sample/gen/label_gen.go
+F10-legitimate-generator-unregistered compiler | 0 | none | ?   	example.test/baseline/sample/gen	[no test files]
+F10-legitimate-generator-unregistered hook | 1 | GEN001, | sample/gen/label_gen.go: GEN001 generated path is unregistered; register its pinned generator and regenerate
+F10-legitimate-generator-registered | 0 | none | Commit safeguards passed.
+F11-nested-generated-dir compiler | 0 | none | ?   	example.test/baseline/sample/gen	[no test files]
+F11-nested-generated-dir hook | 1 | GEN001, | sample/gen/label_gen.go: GEN001 generated output differs; run the registered generator and stage its output
+F12-root-generated-dir compiler | 0 | none | ?   	example.test/baseline/sample	[no test files]
+F12-root-generated-dir hook | 1 | GEN001, | sample/gen/label_gen.go: GEN001 generated output differs; run the registered generator and stage its output
+F13-task-lint-failure | 1 | GEN001, | sample/gen/label_gen.go: GEN001 generated output differs; run the registered generator and stage its output
+F14-task-explicit-skip | 1 | GEN001, | sample/gen/label_gen.go: GEN001 generated output differs; run the registered generator and stage its output
+F13i-task-lint-failure-legacy | 1 | none | task: Failed to run task "lint": exit status 1
+F14i-task-explicit-skip-legacy | 0 | none | 
+F15-agent-generated-file | 2 | none | BLOCKED: secret or configured generated path; edit generator inputs instead
+F16-agent-root-generated-file | 2 | none | BLOCKED: secret or configured generated path; edit generator inputs instead
+F17-agent-normal-file | 0 | none | 
+F18-agent-protected-push | 0 | none | {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask", "permissionDecisionReason": "external writes require explicit authorization"}}
+F19-agent-benign-command | 0 | none | 
+F20-task-missing | 2 | none | guardrails: Go is required for typed guardrails
+F20i-go-missing-legacy | 2 | none | guardrails: Go is required for typed guardrails
+F21-agent-malformed-json | 2 | none | BLOCKED: cannot validate tool safety: Expecting property name enclosed in double quotes: line 2 column 1 (char 2)
+F22-complete-oracle | 0 | none | ?   	example.test/baseline/repository	[no test files]
+F23-partial-oracle | 1 | none | FAIL
+2:    product_test.go:7: SKU = "", want bolt
