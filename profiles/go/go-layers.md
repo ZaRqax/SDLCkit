@@ -24,3 +24,19 @@ Checklist when you touch this layer:
 - [ ] If you changed an interface or SQL, did you regenerate (`task mocks` / `task sqlc`) instead of
       editing generated files?
 - [ ] Factory pattern preserved for product-type-specific repository behavior?
+
+## Local enforcement
+
+These rules are checked mechanically on staged content, not only by review:
+
+```bash
+python3 tools/sdlc/guardrails/check.py staged --repo .
+```
+
+`.githooks/pre-commit` runs the same check. DOM001 reports a domain literal missing required fields
+(fill them or declare an `optional.T` field); ARCH001 reports transport importing or calling a
+repository (move the access into a service); GEN001 reports generated output that does not reproduce
+from its registered input (regenerate and re-stage, never hand-edit). For contract-driven features,
+`python3 tools/sdlc/verify.py gate --feature-dir <dir> --context <json> --evidence <json>` compares
+recorded evidence with the approved contract; local results carry `authority: local` and never
+authorize merge.
