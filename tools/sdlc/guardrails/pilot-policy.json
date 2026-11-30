@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "modules": [
+    {
+      "Path": "fixtures/verification/pilot",
+      "Domain": "domain",
+      "Repository": "repository",
+      "Transport": "transport",
+      "CompositionRoots": [],
+      "OptionalPackages": []
+    }
+  ],
+  "generators": [
+    {
+      "kind": "go-label-v1",
+      "input": "fixtures/verification/pilot/label.txt",
+      "output": "fixtures/verification/pilot/gen/label_gen.go",
+      "package": "gen",
+      "constant": "Label"
+    }
+  ]
+}
