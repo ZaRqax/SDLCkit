@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "version": "2.0.0",
+  "tag": "v2.0.0",
+  "repository": "ZaRqax/SDLCkit",
+  "plugin_manifest": ".claude-plugin/plugin.json",
+  "notes": "docs/release-notes-v2.0.0.md"
+}

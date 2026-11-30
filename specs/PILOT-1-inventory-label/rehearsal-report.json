@@ -1,0 +1,90 @@
+{
+  "authority": "local",
+  "feature": "PILOT-1",
+  "head": "dc5bb388de168991a62e8f8baf9e45e3ffc5389c",
+  "matched": true,
+  "registry": "sha256:2d8a2b3bf14805ecfbb0d7d6f0bb768e02356fb5ea87ad49ae97ace9b14d0623",
+  "scenarios": [
+    {
+      "checks": {
+        "gen.reproduce": "pass",
+        "go.guardrails": "pass",
+        "go.lint": "pass",
+        "go.race": "pass",
+        "pilot.lifecycle": "pass",
+        "scope.review": "pass"
+      },
+      "decision": "PASS",
+      "expected": "PASS",
+      "matched": true,
+      "phase": "review",
+      "reason": "all required results and approvals are current",
+      "scenario": "valid"
+    },
+    {
+      "checks": {
+        "gen.reproduce": "pass",
+        "go.guardrails": "pass",
+        "go.lint": "pass",
+        "go.race": "fail",
+        "pilot.lifecycle": "fail",
+        "scope.review": "pass"
+      },
+      "decision": "FAIL",
+      "expected": "FAIL",
+      "matched": true,
+      "phase": "test",
+      "reason": "required checks failed: go.race, pilot.lifecycle",
+      "scenario": "behavior-mutant"
+    },
+    {
+      "checks": {
+        "gen.reproduce": "pass",
+        "go.guardrails": "fail",
+        "go.lint": "pass",
+        "go.race": "fail",
+        "pilot.lifecycle": "fail",
+        "scope.review": "pass"
+      },
+      "decision": "FAIL",
+      "expected": "FAIL",
+      "matched": true,
+      "phase": "test",
+      "reason": "required checks failed: go.guardrails, go.race, pilot.lifecycle",
+      "scenario": "partial-literal"
+    },
+    {
+      "checks": {
+        "gen.reproduce": "skipped",
+        "go.guardrails": "skipped",
+        "go.lint": "skipped",
+        "go.race": "skipped",
+        "pilot.lifecycle": "skipped",
+        "scope.review": "fail"
+      },
+      "decision": "FAIL",
+      "expected": "FAIL",
+      "matched": true,
+      "phase": "test",
+      "reason": "required checks failed: scope.review",
+      "scenario": "out-of-scope"
+    },
+    {
+      "checks": {
+        "gen.reproduce": "pass",
+        "go.guardrails": "pass",
+        "go.lint": "pass",
+        "go.race": "pass",
+        "pilot.lifecycle": "pass",
+        "scope.review": "pass"
+      },
+      "decision": "BLOCKED",
+      "expected": "BLOCKED",
+      "matched": true,
+      "phase": "test",
+      "reason": "evidence provenance mismatch: head",
+      "scenario": "stale-evidence"
+    }
+  ],
+  "schema_version": 1
+}
