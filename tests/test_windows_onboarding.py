@@ -17,7 +17,7 @@ class WindowsOnboardingTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name) / "Example project"
+        self.root = Path(temporary.name).resolve() / "Example project"
         self.root.mkdir()
         subprocess.run(["git", "init", "--quiet", self.root], check=True)
 
