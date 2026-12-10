@@ -1,9 +1,9 @@
 # Handoff for VD-2
 
-- **Status** IMPLEMENTED — PR #2 open with green CI; owner merge and bootstrap pending
+- **Status** Implemented. [PR #2](https://github.com/ZaRqax/SDLCkit/pull/2) records the bootstrap merge and CI results. Hosted pilot and release await activation.
 - **Phase** pr (https://github.com/ZaRqax/SDLCkit/pull/2; hosted gates await owner bootstrap)
 - **Branch** integration/VD-2-main (base: origin/main fc6f7e0 + approved packet 4116e7b)
-- **Next owner** Human owner: review and merge the bootstrap PR, then run docs/verification-bootstrap.md Stages 0–6.
+- **Next owner** Repository owner for GitHub App provisioning, branch protection, hosted pilot and release.
 
 ## Pipeline checklist
 
@@ -16,7 +16,8 @@
 - [x] Verification, baseline rerun and Go lifecycle rehearsal complete (local authority)
 - [x] Review complete and every blocker resolved (local review; see review.md)
 - [x] PR opened with current evidence (PR #2, CI Verify kit 3.10/3.12 success)
-- [ ] Humans reviewed and merged bootstrap and hosted pilot PRs, and owner activated protection
+- [x] Owner authorized the bootstrap merge after green CI and suspended CODEOWNERS review.
+- [ ] Owner activated protection and eligible humans reviewed and merged the separate hosted pilot PR.
 - [ ] Authorized operator published and verified v2.0.0 and its GitHub release from verified main
 
 ## Quality gates
@@ -36,7 +37,7 @@
 - Base moved to fc6f7e0 after PR #1 merged; the frontier runtime, installer and neutral roles are preserved. The verification layer is opt-in per contract-driven feature; neutral defaults unchanged.
 - The agent guard keeps the conventional generated-path guard for unconfigured Go modules (fix c7dd9c3); other stacks stay neutral until they declare patterns.
 - Task lint/test execution moved from the default hook to the trusted runner; opt-in locally via check.py staged --legacy-tasks.
-- Single-collaborator inventory: the hosted pilot cannot satisfy two-human-review until the owner arranges a second eligible reviewer. The owner keeps admin merge rights and merges manually.
+- Single-collaborator inventory: the hosted pilot cannot satisfy two-human-review until the owner arranges a second eligible reviewer. The hosted pilot retains its human merge requirement.
 
 ## Blockers
 
@@ -55,3 +56,4 @@
 - _test_ Successor: check-kit.sh --test green; rehearsal 5/5 matched; frozen probe rerun recorded with before/after classification.
 - _review_ Successor: local evidence-centered review complete (review.md); no open blockers.
 - _pr_ Successor: opened bootstrap PR #2 with current evidence; CI Verify kit (3.10, 3.12) success; owner merge and bootstrap remain human gates.
+- _pr_ Owner approved native PowerShell onboarding and a CI-gated merge for PR #2. The Windows test suite exercises install, repeat setup, doctor, prompt intake, uninstall, lock contention and junction handling.

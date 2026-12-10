@@ -13,6 +13,8 @@ v2.0.0 adds a protected verification layer to the configurable workspace introdu
 
 ## Compatibility
 
+- Native PowerShell supports scoped setup, doctor, uninstall and local prompt or text-file intake. See the [Windows quick start](../INSTALL.md#native-windows-powershell). The parallel worker coordinator and managed subprocess adapters require POSIX.
+
 - The eight retained runbooks (`/spec`, `/clarify`, `/plan`, `/tasks`, `/implement`, `/test`, `/review`, `/pr`) and `/deliver` remain composable; contract-driven features add the verification gate on top.
 - Neutral roles (`roles/`), workflow recipes, the Python runtime, installer and adapters from the frontier migration are preserved. Claude and Pi paths consume the same verification contract and gate.
 - The local pre-commit hook now runs the staged guardrails before the structural kit check; it is fast feedback, not the trust boundary.
