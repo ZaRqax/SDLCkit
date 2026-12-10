@@ -67,6 +67,19 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(generated_path('/repo/mocks/owned.py', config))
         self.assertFalse(generated_path('/repo/src/generated.py', config))
 
+    def test_unconfigured_go_module_keeps_conventional_generated_guard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory)
+            for path in ('gen/label.go', 'sample/gen/label.go', 'mocks/a.go',
+                         'repository/postgres/sqlc/a.sql', 'a.pb.go', 'label_gen.go'):
+                self.assertFalse(generated_path(path, cwd=target), path)
+            (target / 'go.mod').write_text('module example.test/probe\n\ngo 1.23\n')
+            for path in ('gen/label.go', 'sample/gen/label.go', 'mocks/a.go',
+                         'repository/postgres/sqlc/a.sql', 'a.pb.go', 'label_gen.go'):
+                self.assertTrue(generated_path(path, cwd=target), path)
+            for path in ('ordinary.go', 'gen.py', 'domain/product.go'):
+                self.assertFalse(generated_path(path, cwd=target), path)
+
     def test_hook_blocks_destructive_and_project_generated_paths(self):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as directory:

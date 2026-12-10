@@ -1,0 +1,23 @@
+{
+  "repository": "ZaRqax/SDLCkit",
+  "branch": "main",
+  "owners": [
+    "ZaRqax"
+  ],
+  "runner": "github-hosted-ubuntu-24.04",
+  "image": "golang:1.26.3-bookworm@sha256:386d475a660466863d9f8c766fec64d7fdad3edac2c6a05020c09534d71edb4b",
+  "feature": "PILOT-1",
+  "feature_dir": "specs/PILOT-1-inventory-label",
+  "module": "fixtures/verification/pilot",
+  "checks": {
+    "gen.reproduce": "generated-tree-oracle",
+    "go.guardrails": "typed-go-fixture-oracle",
+    "go.race": "go-race-oracle",
+    "go.lint": "go-lint-oracle",
+    "scope.review": "protected-scope-oracle",
+    "pilot.lifecycle": "pilot-rehearsal-oracle"
+  },
+  "approval_branch": "verification-approvals",
+  "profile": "go-pilot",
+  "minimum_risk": "medium"
+}

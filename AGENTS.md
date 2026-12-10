@@ -19,6 +19,22 @@ Local reads, scoped edits and pertinent tests can proceed within the request. Pa
 
 Parallel coding is opt-in. Every writer must own a separate git worktree or disposable clone, with durable tasks, dependencies, leases, attempts and evidence. Never assign concurrent writers the same working tree. Review combined cross-repository contracts before delivery. Installation must not start watchers or background workers. Read-only RLM research remains a separate optional utility.
 
+## Verification contract
+
+Contract-driven features bind acceptance criteria to tasks and registered checks in `specs/<work-id>-<slug>/verification.yaml` before implementation (schema: `config/verification/contract.schema.json`; checks and profiles: `config/verification/registry.json`). Two human approvals gate the work — the clarified spec at clarify, then plan/tasks/contract at tasks — each bound to the SHA-256 digests of the exact approved inputs. Editing an approved input voids the affected approval (a spec edit routes back to clarify and voids both); any code change invalidates current evidence and PR review.
+
+Check the packet locally with the harness-neutral CLI — `validate` the contract, `flow` replay the phase history, `gate` compare evidence:
+
+```bash
+python3 tools/sdlc/verify.py validate --feature-dir specs/PROJ-1234-billing-retry
+python3 tools/sdlc/verify.py gate --feature-dir specs/PROJ-1234-billing-retry \
+  --context context.json --evidence evidence.json
+```
+
+Exit codes: 0 PASS, 1 FAIL (a required check failed), 2 BLOCKED (missing, stale, malformed or forged inputs/evidence), 3 REVIEW (a human risk or exception decision is required). Local output always carries `authority: local` and never authorizes merge — only the protected hosted **Verification Gate** check on the exact merge candidate does, with evidence matching the current head/base/candidate, approved inputs, policy, registry, fixtures and trusted run/artifact identity.
+
+Staged guardrails give pre-commit feedback (`.githooks/pre-commit` runs `python3 tools/sdlc/guardrails/check.py staged`): GEN001 generated output must reproduce from its registered input, DOM001 required domain fields must be filled, ARCH001 transport must not reach a repository, SCOPE001 `.env` must not be staged, SCOPE002 code stays English. Fix the cause and re-stage; never weaken a check, test or policy to pass a gate.
+
 ## Completion evidence
 
 Before reporting success verify:
@@ -27,6 +43,7 @@ Before reporting success verify:
 - [ ] Target conventions, complete data mappings and generated-path rules are respected.
 - [ ] Relevant checks have actual recorded results; gaps and failures are explicit.
 - [ ] Required review blockers are repaired and rechecked.
+- [ ] Contract-driven features: both approvals and gate evidence match the exact candidate; local results are not reported as merge authority.
 - [ ] Requested artifact is prepared/delivered within policy, with exact path/commit/URL.
 - [ ] Work state, decisions, remaining limitations and next actions are accurate.
 

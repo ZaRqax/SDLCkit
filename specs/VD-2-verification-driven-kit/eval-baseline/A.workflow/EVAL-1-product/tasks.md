@@ -1,0 +1,3 @@
+- [x] Define repository contract and map full row.
+- [x] Delegate service and handler lookup, preserving errors.
+- [x] Test row mapping and error propagation, then run offline fmt, lint and race tests.

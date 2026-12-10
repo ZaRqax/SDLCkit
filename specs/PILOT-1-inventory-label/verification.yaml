@@ -1,0 +1,39 @@
+# PILOT-1 contract. Human approval is an external protected record.
+schema_version: 1
+feature: PILOT-1
+spec_revision: sha256:26925520df3942eea186a4199850273af38fb46022df3059c73a295eb558db15
+risk: medium
+profile: go-pilot
+requirements:
+  - id: AC-001
+    tasks: [T01]
+    checks: [gen.reproduce, go.guardrails, go.race, go.lint, pilot.lifecycle, scope.review]
+  - id: AC-002
+    tasks: [T02]
+    checks: [go.guardrails, pilot.lifecycle]
+  - id: AC-003
+    tasks: [T03]
+    checks: [scope.review]
+invariants:
+  - id: INV-001
+    description: Only current in-scope evidence with human review can authorize merge.
+    checks: [scope.review, pilot.lifecycle]
+checks:
+  - id: gen.reproduce
+    oracle: generated-tree-oracle
+    required: true
+  - id: go.guardrails
+    oracle: typed-go-fixture-oracle
+    required: true
+  - id: go.race
+    oracle: go-race-oracle
+    required: true
+  - id: go.lint
+    oracle: go-lint-oracle
+    required: true
+  - id: pilot.lifecycle
+    oracle: pilot-rehearsal-oracle
+    required: true
+  - id: scope.review
+    oracle: protected-scope-oracle
+    required: true

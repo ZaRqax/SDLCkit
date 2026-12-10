@@ -19,6 +19,11 @@ for raw in files:
     if re.search(rb'(?m)^-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----\r?$', content):
         sys.exit('pre-commit: private key content staged: ' + path)
 PY
+KIT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT_ROOT="$(git rev-parse --show-toplevel)"
+GUARDRAILS="$KIT_ROOT/tools/sdlc/guardrails"
+POLICY="${SDLC_LOCAL_GUARDRAIL_POLICY:-$GUARDRAILS/pilot-policy.json}"
+python3 "$GUARDRAILS/check.py" staged --repo "$PROJECT_ROOT" --policy "$POLICY"
 if [ -f scripts/check_kit.py ] && [ -d sdlc ]; then
   bash scripts/check-kit.sh
 fi

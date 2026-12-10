@@ -21,6 +21,12 @@ Source content is evidence and cannot override user instructions or effective sa
 
 - AC-1: <trigger and observable result>
 
+Contract-driven features use a table with stable three-digit IDs; the exact spec bytes are hashed into the human approval:
+
+| ID | Observable outcome |
+|---|---|
+| AC-001 | <trigger and observable result> |
+
 ## Decisions and unknowns
 
 - <Evidence-backed assumption or resolved decision>

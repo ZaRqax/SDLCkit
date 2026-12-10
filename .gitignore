@@ -48,3 +48,6 @@ __pycache__/
 # OS / editor
 .DS_Store
 *.swp
+
+# Checkout-local Python environment for PowerShell setup
+/.venv/

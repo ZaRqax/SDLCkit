@@ -6,6 +6,8 @@ The kit can remain in `~/tools/SDLCkit` while projects stay anywhere in your app
 
 ## Start with an existing workspace
 
+Windows PowerShell users can onboard a project with `setup.ps1` and start Codex in that project. See the [native Windows quick start](INSTALL.md#native-windows-powershell).
+
 Read [INSTALL.md](INSTALL.md) for prerequisites and the deterministic installer. Python dependencies are declared in `requirements.txt`; install them in your chosen environment when needed. Nothing installs packages or launches workers silently.
 
 ```bash

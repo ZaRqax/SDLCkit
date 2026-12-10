@@ -9,6 +9,8 @@ import re
 import subprocess
 from urllib.parse import urlsplit, urlunsplit
 
+from .storage import linked_path
+
 SKIP = {'.git', '.sdlc', '.venv', 'venv', 'node_modules', '__pycache__', 'vendor', 'dist', 'build', '.cache'}
 INSTRUCTIONS = ('AGENTS.md', 'AGENTS.override.md', 'CLAUDE.md', 'QWEN.md', '.cursorrules',
                 'opencode.json', 'opencode.jsonc', '.mcp.json', '.claude/settings.json',
@@ -16,7 +18,7 @@ INSTRUCTIONS = ('AGENTS.md', 'AGENTS.override.md', 'CLAUDE.md', 'QWEN.md', '.cur
 
 
 def _text(path: Path, limit: int = 262144) -> str:
-    if path.is_symlink() or not path.is_file():
+    if linked_path(path) or not path.is_file():
         return ''
     with path.open('r', encoding='utf-8', errors='replace') as stream:
         return stream.read(limit)
@@ -48,11 +50,11 @@ def _remote(value: str) -> str:
 
 def _files(root: Path):
     for directory, dirs, files in os.walk(root, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if d not in SKIP and not (Path(directory) / d).is_symlink()
+        dirs[:] = sorted(d for d in dirs if d not in SKIP and not linked_path(Path(directory) / d)
                          and not (Path(directory) / d / '.git').exists())
         for name in sorted(files):
             path = Path(directory) / name
-            if not path.is_symlink():
+            if not linked_path(path):
                 yield path.relative_to(root).as_posix()
 
 
@@ -134,7 +136,7 @@ def inspect_project(root: str | Path) -> dict:
 def discover_workspace(target: str | Path) -> dict:
     """Find nested Git roots, including gitfile worktrees/submodules; skip symlinks."""
     raw = Path(target).absolute()
-    if raw.is_symlink():
+    if linked_path(raw):
         raise ValueError('workspace root must not be a symlink')
     root = raw.resolve(strict=True)
     if not root.is_dir():
@@ -143,17 +145,17 @@ def discover_workspace(target: str | Path) -> dict:
     for directory, dirs, files in os.walk(root, followlinks=False):
         path = Path(directory)
         if '.git' in dirs or '.git' in files:
-            if (path / '.git').is_symlink():
+            if linked_path(path / '.git'):
                 skipped.append(str(path / '.git'))
             else:
                 repos.append(path)
-        skipped.extend(str(path / d) for d in dirs if (path / d).is_symlink())
-        dirs[:] = sorted(d for d in dirs if d not in SKIP and not (path / d).is_symlink())
+        skipped.extend(str(path / d) for d in dirs if linked_path(path / d))
+        dirs[:] = sorted(d for d in dirs if d not in SKIP and not linked_path(path / d))
     projects = [inspect_project(p) for p in sorted(repos)] if repos else [inspect_project(root)]
     # A second inventory excludes files owned by our installation so reinstallation is stable.
     manifest_path = root / '.sdlc/generated-manifest.json'
     owned = set()
-    if manifest_path.is_file() and not manifest_path.is_symlink():
+    if not linked_path(manifest_path.parent) and not linked_path(manifest_path) and manifest_path.is_file():
         try:
             owned = {name for name, entry in json.loads(_text(manifest_path, 4194304)).get('files', {}).items()
                      if entry.get('original') is None}

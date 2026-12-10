@@ -1,15 +1,26 @@
 """Small durable-file and subprocess primitives used by source/delivery adapters."""
 
 import contextlib
-import fcntl
+import errno
 import hashlib
 import json
 import os
 from pathlib import Path
 import signal
+import stat
 import subprocess
 import tempfile
 import time
+
+
+def linked_path(path):
+    if os.name != "nt":
+        return path.is_symlink()
+    try:
+        attrs = path.lstat().st_file_attributes
+    except FileNotFoundError:
+        return False
+    return bool(attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
 def digest(value):
@@ -28,31 +39,65 @@ def atomic_json(path, value):
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(name, path)
-        directory = os.open(path.parent, os.O_RDONLY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
+        replace_file(name, path)
     finally:
         if os.path.exists(name):
             os.unlink(name)
 
 
+def replace_file(source, destination):
+    os.replace(source, destination)
+    if os.name == "posix":
+        directory = os.open(Path(destination).parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+
+
+class LockBusy(BlockingIOError):
+    """A competing process owns this file lock."""
+
+
 @contextlib.contextmanager
-def exclusive(path):
+def exclusive(path, blocking=True):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(stream, fcntl.LOCK_UN)
+    with path.open("a+b") as stream:
+        if os.name == "nt":
+            import msvcrt
+            # All participants lock the same byte, even in an empty lock file.
+            stream.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError as exc:
+                    if exc.errno not in (errno.EACCES, errno.EDEADLK):
+                        raise
+                    if not blocking:
+                        raise LockBusy(str(path)) from exc
+                    time.sleep(0.05)
+            try:
+                yield
+            finally:
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            try:
+                fcntl.flock(stream, fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
+            except BlockingIOError as exc:
+                raise LockBusy(str(path)) from exc
+            try:
+                yield
+            finally:
+                fcntl.flock(stream, fcntl.LOCK_UN)
 
 
 def command(argv, cwd=None, stdin=None, timeout=60, allowed=(0,), max_bytes=16 * 1024 * 1024):
     """Execute an argv without a shell; never expose provider stderr or credentials."""
+    if os.name != "posix":
+        raise ValueError("the managed subprocess adapter requires POSIX process groups")
     with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors, tempfile.TemporaryFile() as input_file:
         if stdin is not None:
             input_file.write(stdin)

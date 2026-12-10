@@ -10,6 +10,8 @@
 
 <Actual commands, exit codes, acceptance coverage and limitations. Do not mark omitted checks passed.>
 
+<Contract-driven features: current gate decision, run/artifact identity and approval digests. Merge requires the protected hosted Verification Gate check and current human reviews; local results never authorize merge.>
+
 ## Review checklist
 
 - [ ] Requested scope complete; no stubs or elisions.

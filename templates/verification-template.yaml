@@ -1,0 +1,61 @@
+# Verification contract template (schema_version 1) for contract-driven features.
+# Copy to specs/<work-id>-<slug>/verification.yaml and adapt the example IDs.
+# Schema: config/verification/contract.schema.json
+# Registered checks and profiles: config/verification/registry.json
+# Validate locally: python3 tools/sdlc/verify.py validate --feature-dir specs/<work-id>-<slug>
+# Strict data only: no YAML anchors, aliases or explicit tags; booleans are true/false.
+schema_version: 1
+feature: PROJ-1234
+# SHA-256 of the exact approved spec.md bytes (sha256sum specs/<work-id>-<slug>/spec.md).
+# Any later edit to spec.md voids the approvals until re-approved.
+spec_revision: sha256:0000000000000000000000000000000000000000000000000000000000000000
+risk: medium
+profile: go-kit
+# One row per acceptance criterion in spec.md (| AC-001 | ... |). Each listed task
+# must trace the AC in tasks.md (| T01 | ... | AC-001 |), and plan.md needs a
+# verification design row (oracle + negative control) for every required check.
+requirements:
+  - id: AC-001
+    tasks: [T01]
+    checks: [baseline.comparison, gen.reproduce, go.guardrails, contract.validate, trace.coverage]
+# Cross-cutting guarantees. Every required check needs an AC or invariant trace.
+invariants:
+  - id: INV-001
+    description: Implementation requires both valid human approvals.
+    checks: [flow.transitions]
+  - id: INV-002
+    description: Merge eligibility requires current trusted evidence and human review.
+    checks: [ci.authority, evidence.gate, kit.parity, pilot.lifecycle]
+# The go-kit protected baseline: keep every check required, with its registered oracle.
+# Dropping or downgrading a baseline check is rejected by the verifier.
+checks:
+  - id: baseline.comparison
+    oracle: baseline-case-oracle
+    required: true
+  - id: gen.reproduce
+    oracle: generated-tree-oracle
+    required: true
+  - id: go.guardrails
+    oracle: typed-go-fixture-oracle
+    required: true
+  - id: ci.authority
+    oracle: protected-check-origin-oracle
+    required: true
+  - id: contract.validate
+    oracle: contract-fixture-oracle
+    required: true
+  - id: trace.coverage
+    oracle: trace-and-discovery-oracle
+    required: true
+  - id: flow.transitions
+    oracle: phase-transition-oracle
+    required: true
+  - id: evidence.gate
+    oracle: evidence-provenance-oracle
+    required: true
+  - id: kit.parity
+    oracle: harness-parity-oracle
+    required: true
+  - id: pilot.lifecycle
+    oracle: pilot-rehearsal-oracle
+    required: true
