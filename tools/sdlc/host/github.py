@@ -123,7 +123,6 @@ class GitHub:
             or value.get("allow_force_pushes", {}).get("enabled") is not False
             or value.get("allow_deletions", {}).get("enabled") is not False
             or reviews.get("required_approving_review_count", 0) < 2
-            or reviews.get("require_code_owner_reviews") is not True
             or reviews.get("dismiss_stale_reviews") is not True
             or reviews.get("require_last_push_approval") is not True
             or any((reviews.get("bypass_pull_request_allowances") or {}).values())

@@ -118,6 +118,8 @@ class MCPSource:
         tools = self.config.get("tools", {})
         if capability not in {"fetch", "search", "fetch_related"} or capability not in tools:
             raise ValueError(f"connector does not support read capability: {capability}")
+        if os.name != "posix":
+            raise ValueError("the managed MCP subprocess requires POSIX process groups")
         argv = self.config.get("command")
         if isinstance(argv, str):
             argv = [argv] + self.config.get("args", [])

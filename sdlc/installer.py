@@ -16,6 +16,7 @@ import tempfile
 
 from sdlc.discovery import discover_workspace, inspect_project
 from sdlc.harness import PRIMARY, json_text, probe_harness, render_harness, select_harnesses
+from sdlc.storage import LockBusy, exclusive, linked_path, replace_file
 
 MANIFEST = '.sdlc/generated-manifest.json'
 JOURNAL = '.sdlc/install-journal.json'
@@ -29,12 +30,17 @@ class ConflictError(ValueError):
 
 def confined(root: Path, relative: str) -> Path:
     rel = Path(relative)
-    if rel.is_absolute() or '..' in rel.parts or not rel.parts:
+    if rel.anchor or '..' in rel.parts or not rel.parts:
         raise ValueError(f'path escapes installation root: {relative}')
+    if os.name == 'nt' and any(
+        part.endswith((' ', '.')) or Path(part).is_reserved() or any(c in part for c in '<>:"|?*')
+        for part in rel.parts
+    ):
+        raise ValueError(f'invalid Windows installation path: {relative}')
     current = root
     for component in rel.parts:
         current = current / component
-        if current.is_symlink():
+        if linked_path(current):
             raise ValueError(f'symlink is not an installation target: {relative}')
     if not current.resolve().is_relative_to(root):
         raise ValueError(f'path escapes installation root: {relative}')
@@ -45,7 +51,7 @@ def _root(target) -> Path:
     raw = Path(target).absolute()
     # Resolve the chosen allowlist root (macOS /tmp itself has a symlinked ancestor),
     # then reject symlinks in every generated path below that canonical root.
-    if raw.is_symlink():
+    if linked_path(raw):
         raise ValueError('installation root must not be a symlink')
     root = raw.resolve(strict=True)
     if not root.is_dir():
@@ -102,12 +108,7 @@ def _atomic_write(root: Path, relative: str, data: bytes | None, mode=None):
             stream.flush()
             os.fsync(stream.fileno())
         os.chmod(temporary, mode if mode is not None else 0o644)
-        os.replace(temporary, path)
-        directory = os.open(path.parent, os.O_RDONLY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
+        replace_file(temporary, path)
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
@@ -146,19 +147,14 @@ def recover(root: str | Path, dry_run=False) -> dict:
 
 @contextmanager
 def _lock(root):
-    import fcntl
     state = confined(root, '.sdlc')
     state.mkdir(exist_ok=True)
     lock = confined(root, '.sdlc/install.lock')
-    with lock.open('a+b') as stream:
-        try:
-            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
-            raise ConflictError('another installation owns this workspace') from error
-        try:
+    try:
+        with exclusive(lock, blocking=False):
             yield
-        finally:
-            fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+    except LockBusy as error:
+        raise ConflictError('another installation owns this workspace') from error
 
 
 def _transaction(root: Path, operations: list[dict]):

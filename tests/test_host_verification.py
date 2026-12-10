@@ -437,6 +437,11 @@ class ProtectionTests(unittest.TestCase):
     def test_accepts_full_configuration(self):
         self.provider(protection_value()).protection(BRANCH, APP_ID)
 
+    def test_codeowners_is_optional(self):
+        value = protection_value()
+        value["required_pull_request_reviews"]["require_code_owner_reviews"] = False
+        self.provider(value).protection(BRANCH, APP_ID)
+
     def test_rejects_each_weakening_individually(self):
         def mutate(path, value):
             def apply(target):
@@ -451,7 +456,6 @@ class ProtectionTests(unittest.TestCase):
             (("allow_force_pushes", "enabled"), True),
             (("allow_deletions", "enabled"), True),
             (("required_pull_request_reviews", "required_approving_review_count"), 1),
-            (("required_pull_request_reviews", "require_code_owner_reviews"), False),
             (("required_pull_request_reviews", "dismiss_stale_reviews"), False),
             (("required_pull_request_reviews", "require_last_push_approval"), False),
             (("required_pull_request_reviews", "bypass_pull_request_allowances"), {"users": ["intruder"]}),

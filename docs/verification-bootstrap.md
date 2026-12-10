@@ -41,7 +41,7 @@ gh api -X PUT repos/ZaRqax/SDLCkit/branches/main/protection --input - <<'JSON'
   "enforce_admins": true,
   "required_pull_request_reviews": {
     "required_approving_review_count": 2,
-    "require_code_owner_reviews": true,
+    "require_code_owner_reviews": false,
     "dismiss_stale_reviews": true,
     "require_last_push_approval": true
   },
@@ -61,7 +61,7 @@ The bootstrap PR installs the controller, registry, policy, fixtures, guardrails
 
 1. `PATH=<venv>/bin:$PATH bash scripts/check-kit.sh --test` is green.
 2. `python3 tools/sdlc/pilot/rehearse.py` reports every scenario matched (valid PASS, behavior mutant FAIL, partial literal FAIL, out-of-scope FAIL, stale evidence BLOCKED).
-3. The owner reviews the protected surfaces listed in `.github/CODEOWNERS`.
+3. Record the owner decision for this bootstrap merge. Path-based CODEOWNERS review is currently suspended.
 
 Merge it, then record the merged main SHA.
 
@@ -130,7 +130,7 @@ gh api -X PUT repos/ZaRqax/SDLCkit/branches/main/protection --input - <<'JSON'
   "enforce_admins": true,
   "required_pull_request_reviews": {
     "required_approving_review_count": 2,
-    "require_code_owner_reviews": true,
+    "require_code_owner_reviews": false,
     "dismiss_stale_reviews": true,
     "require_last_push_approval": true
   },

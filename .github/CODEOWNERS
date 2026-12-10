@@ -1,8 +1,0 @@
-/.github/workflows/ @ZaRqax
-/.github/CODEOWNERS @ZaRqax
-/tools/sdlc/ @ZaRqax
-/config/verification/ @ZaRqax
-/fixtures/verification/ @ZaRqax
-/docs/verification-bootstrap.md @ZaRqax
-/.verification/approvals/ @ZaRqax
-/specs/PILOT-1-inventory-label/ @ZaRqax

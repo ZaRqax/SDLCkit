@@ -1,10 +1,31 @@
 # Install SDLCkit in an existing workspace
 
 SDLCkit can live anywhere outside your repositories. Projects stay in their current directories.
-Python 3.10+, Git and Bash are required for the local kit. Linux, macOS and WSL are supported;
-native Windows is not yet supported. Install your preferred coding agent separately. Go, Node,
+The kit requires Python 3.10+ and Git. Scoped setup runs in Windows PowerShell or in Bash on Linux, macOS and WSL. Install your preferred coding agent separately. Go, Node,
 Docker, Taskfile, MCP servers and tracker accounts are needed only when your projects use them.
 No package installation or background service starts during scoped setup.
+
+## Native Windows PowerShell
+
+From the kit checkout, create an isolated Python environment and install the declared dependencies once.
+Set `$project` to an existing Git repository. The installer uses the checkout's virtual environment when present.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$project = 'C:\Projects\My App'
+.\setup.ps1 --target $project --harness codex --dry-run
+.\setup.ps1 --target $project --harness codex --non-interactive
+.\setup.ps1 --target $project --doctor
+Set-Location -LiteralPath $project
+codex
+```
+
+If the preview reports an existing `AGENTS.md`, review the proposed block with `--dry-run --merge`, then add
+`--merge` on installation to keep the original rules. From the kit checkout, run
+`.\setup.ps1 --target $project --uninstall` to restore files. Local prompt and text-file intake also work with
+`.\.venv\Scripts\python.exe -X utf8 scripts/sdlc.py intake`. Managed subprocess delivery, stdio MCP intake
+and the parallel worker coordinator require POSIX process groups. The hosted verifier runs on Linux.
 
 ## Agent-led onboarding
 
